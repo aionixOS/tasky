@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Task Management</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar: Projects -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">TF</span>
+        <div>
+          <h1>TaskFlow</h1>
+          <p>Project &amp; Ticket Board</p>
+        </div>
+      </div>
+
+      <section class="create-project-section" aria-label="Create project">
+        <label for="project-name-input" class="section-label">New Project</label>
+        <form id="project-form" class="project-form" novalidate>
+          <input
+            type="text"
+            id="project-name-input"
+            placeholder="e.g. Website Redesign"
+            maxlength="40"
+            autocomplete="off"
+          />
+          <button type="submit" id="create-project-btn" class="btn btn-primary">
+            Add
+          </button>
+        </form>
+        <p id="project-error" class="error-text" role="alert" aria-live="polite"></p>
+      </section>
+
+      <section class="projects-list-section" aria-label="Projects list">
+        <div class="sidebar-header">
+          <span class="section-label">Projects</span>
+          <span id="project-count" class="count-pill">0</span>
+        </div>
+        <ul id="project-list" class="project-list"></ul>
+        <p id="no-projects-msg" class="muted-note">
+          No projects yet. Create one above to get started.
+        </p>
+      </section>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <header class="workspace-header">
+        <div class="workspace-title-group">
+          <h2 id="active-project-title">Select a project</h2>
+          <p id="completion-summary" class="completion-summary">
+            Create or choose a project from the sidebar to manage tickets.
+          </p>
+        </div>
+
+        <div class="workspace-actions">
+          <button
+            type="button"
+            id="rename-project-btn"
+            class="btn btn-secondary"
+            disabled
+          >
+            Rename Project
+          </button>
+          <button
+            type="button"
+            id="delete-project-btn"
+            class="btn btn-danger-outline"
+            disabled
+          >
+            Delete Project
+          </button>
+          <button
+            type="button"
+            id="new-ticket-btn"
+            class="btn btn-primary"
+            disabled
+          >
+            + New Ticket
+          </button>
+        </div>
+      </header>
+
+      <!-- Toolbar: Search + Priority Filter + Count -->
+      <section class="toolbar" aria-label="Ticket filters">
+        <div class="search-wrap">
+          <label for="search-input" class="sr-only">Search tickets</label>
+          <input
+            type="search"
+            id="search-input"
+            placeholder="Search tickets by title or description..."
+            autocomplete="off"
+            disabled
+          />
+        </div>
+
+        <div class="filter-wrap">
+          <label for="priority-filter" class="filter-label">Priority</label>
+          <select id="priority-filter" disabled>
+            <option value="All">All</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+
+        <span id="ticket-count" class="ticket-count" aria-live="polite">
+          Showing 0 of 0 tickets
+        </span>
+      </section>
+
+      <!-- Ticket List -->
+      <section id="tickets-container" class="tickets-container" aria-label="Tickets">
+        <!-- Rendered dynamically -->
+      </section>
+    </main>
+  </div>
+
+  <!-- Create / Edit Ticket Modal -->
+  <div id="ticket-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ticket-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="ticket-modal-title">Create ticket</h3>
+        <button type="button" id="close-ticket-modal" class="icon-btn" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <form id="ticket-form" novalidate>
+        <div class="form-group">
+          <label for="ticket-title-input">Title</label>
+          <input
+            type="text"
+            id="ticket-title-input"
+            placeholder="e.g. Build login page"
+            autocomplete="off"
+          />
+          <p id="ticket-title-error" class="error-text" role="alert"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="ticket-desc-input">Description</label>
+          <textarea
+            id="ticket-desc-input"
+            rows="4"
+            placeholder="Describe what needs to be done..."
+          ></textarea>
+          <p id="ticket-desc-error" class="error-text" role="alert"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="ticket-priority-input">Priority</label>
+          <select id="ticket-priority-input">
+            <option value="High">High</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <p id="ticket-priority-error" class="error-text" role="alert"></p>
+        </div>
+
+        <p id="ticket-form-error" class="error-text" role="alert"></p>
+
+        <div class="modal-footer">
+          <button type="button" id="cancel-ticket-btn" class="btn btn-secondary">
+            Cancel
+          </button>
+          <button type="submit" id="submit-ticket-btn" class="btn btn-primary">
+            Create ticket
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rename Project Modal -->
+  <div id="rename-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rename-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="rename-modal-title">Rename project</h3>
+        <button type="button" id="close-rename-modal" class="icon-btn" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <form id="rename-form" novalidate>
+        <div class="form-group">
+          <label for="rename-project-input">New project name</label>
+          <input
+            type="text"
+            id="rename-project-input"
+            maxlength="40"
+            autocomplete="off"
+          />
+          <p id="rename-error" class="error-text" role="alert"></p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancel-rename-btn" class="btn btn-secondary">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Save name
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Delete Ticket / Delete Project) -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title">Confirm deletion</h3>
+        <button type="button" id="close-confirm-modal" class="icon-btn" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <p id="confirm-message" class="confirm-message"></p>
+
+      <div class="modal-footer">
+        <button type="button" id="cancel-confirm-btn" class="btn btn-secondary">
+          Cancel
+        </button>
+        <button type="button" id="accept-confirm-btn" class="btn btn-danger">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
